@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stock-AI-MVP</title>
+<script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+<body>
+  Symbol: <input id="s" value="sh600519"><br>
+  Rule:<br><textarea id="r">股价跌破5日均线</textarea><br>
+  <button onclick="go()">分析</button>
+  <pre id="out"></pre>
+<script>
+async function go(){
+  const symbol=document.getElementById('s').value;
+  const rules=[document.getElementById('r').value];
+  
+  // 显示加载状态
+  document.getElementById('out').textContent = '正在获取数据...';
+  
+  try {
+    // 调用后端API获取历史数据（端口改为8001）
+    const historyRes = await axios.get(`http://localhost:8001/history/${symbol}`);
+    const candles = historyRes.data.data;
+    
+    // 显示获取到的数据量
+    document.getElementById('out').textContent = `获取到 ${candles.length} 条历史数据，正在分析...`;
+    
+    // 调用分析API（端口改为8001）
+    const analyzeRes = await axios.post('http://localhost:8001/analyze',{symbol,rules,candles});
+    document.getElementById('out').textContent = analyzeRes.data.answer;
+  } catch (error) {
+    // 错误处理
+    console.error('请求失败:', error);
+    if (error.response) {
+      document.getElementById('out').textContent = `请求失败: ${error.response.status} - ${error.response.data.detail || error.message}`;
+    } else {
+      document.getElementById('out').textContent = `请求失败: ${error.message}`;
+    }
+  }
+}
+</script>
+</body>
